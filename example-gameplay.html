@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SYNC gameplay walkthrough</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Poppins:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;
+  --paper:#f7f8fa;--sheet:#ffffff;--ink:#1b2133;--ink-2:#465066;--ink-3:#647089;
+  --rule:#e1e5ec;--rule-2:#c9d0dc;--night:#0c1120;--moon:#eef1f8;--link:#2f52c4;
+  --note-bg:#fdf5e4;--note-rule:#dca94a;--note-ink:#5a3d0a;
+  --hand:"Architects Daughter","Bradley Hand","Segoe Print",cursive;
+  --ui:"Poppins",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--ui)}
+main{margin:0 auto;padding:40px 20px 72px;max-width:760px}
+h1{font:400 clamp(36px,5.4vw,48px)/1.1 var(--hand);margin:0 0 10px}
+h2{font:400 clamp(28px,3.8vw,34px)/1.2 var(--hand);margin:48px 0 10px}
+p{max-width:68ch}
+.sub{color:var(--ink-2);margin:0 0 20px;max-width:64ch}
+a{color:var(--link);text-underline-offset:3px}
+.small{color:var(--ink-3);font-size:14px;line-height:1.65;max-width:68ch}
+.warn{background:var(--note-bg);color:var(--note-ink);border-left:3px solid var(--note-rule);padding:14px 18px;border-radius:0 8px 8px 0;max-width:68ch}
+.warn strong{display:block;font-weight:600}
+ul,ol{padding-left:1.3em;max-width:68ch}li{margin:8px 0;color:var(--ink-2)}li strong{color:var(--ink);font-weight:600}
+
+/* the tablet the child is holding */
+.tablet{margin:28px 0 0;background:#05070f;border-radius:22px;padding:14px;box-shadow:0 1px 0 #2a3350 inset,0 18px 40px -22px rgba(12,17,32,.55)}
+.tablet canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:10px;background:var(--night)}
+.under{display:grid;grid-template-columns:132px 1fr;gap:20px;align-items:center;margin:18px 0 0}
+.tiltbox{perspective:420px;height:104px;display:flex;align-items:center;justify-content:center}
+.tilt{width:104px;height:78px;border-radius:9px;background:#05070f;padding:6px;transform-style:preserve-3d;box-shadow:0 10px 18px -10px rgba(12,17,32,.5)}
+.tilt i{display:block;width:100%;height:100%;border-radius:4px;background:var(--night);position:relative}
+.tilt b{position:absolute;width:9px;height:9px;border-radius:50%;margin:-4.5px;background:#ffd9a3;left:50%;top:50%}
+.tiltlab{color:var(--ink-3);font-size:12px;line-height:1.4;text-align:center;margin:4px 0 0}
+.cap{min-height:5.2em}
+.cap .stage{color:var(--ink-3);font-size:13px;font-weight:600;letter-spacing:.02em;margin:0 0 2px}
+.cap p{margin:0;font-size:17px;line-height:1.5;color:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:18px 0 0;padding-top:16px;border-top:1px solid var(--rule)}
+button{font:600 15px/1 var(--ui);color:var(--ink);background:var(--sheet);border:1px solid var(--rule-2);border-radius:10px;padding:12px 16px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--ink-3)}
+button:focus-visible{outline:3px solid #9fb2ee;outline-offset:2px}
+button.go{background:var(--night);border-color:var(--night);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--rule-2);border-radius:10px;padding:3px;background:var(--sheet)}
+.seg button{border:0;border-radius:7px;min-height:38px;padding:9px 14px;font-weight:500;color:var(--ink-2);background:transparent}
+.seg button[aria-pressed=true]{background:var(--night);color:#fff;font-weight:600}
+.ctl label{display:inline-flex;align-items:center;gap:8px;color:var(--ink-2);font-size:14px;font-weight:600}
+@media (max-width:520px){.under{grid-template-columns:1fr}.tiltbox{height:96px}}
+</style></head>
+<body><main>
+<h1>SYNC: what the child sees</h1>
+<p class="sub">A walkthrough of one short round, shown the way it looks on the tablet. It plays by itself, so you can see the game without a tablet in your hands. For the other side, see the <a href="example-dashboard.html">example therapist dashboard</a>.</p>
+
+<div class="warn" role="note"><strong>Scripted demonstration</strong>Nobody is playing here. The movement is a scripted path made to look like a person tilting a tablet, and the round is shortened to about 30 seconds. The drawing is the same as in the real game.</div>
+
+<div class="tablet"><canvas id="stage" width="1200" height="900" role="img" aria-label="Animated walkthrough of a SYNC round: a character moves to each target star, and each star it reaches joins a picture"></canvas></div>
+
+<div class="under">
+  <div><div class="tiltbox"><div class="tilt" id="tilt"><i><b id="tiltdot"></b></i></div></div><p class="tiltlab">How the tablet is tilted</p></div>
+  <div class="cap" aria-live="polite"><p class="stage" id="capStage"></p><p id="capText"></p></div>
+</div>
+
+<div class="ctl">
+  <button class="go" id="play">Pause</button>
+  <button id="restart">Start again</button>
+  <label>Friend<span class="seg" id="who"><button data-v="luma" aria-pressed="true">Luma</button><button data-v="bo" aria-pressed="false">Bo</button><button data-v="pip" aria-pressed="false">Pip</button></span></label>
+  <label>Sound<span class="seg" id="snd"><button data-v="0" aria-pressed="true">Off</button><button data-v="1" aria-pressed="false">On</button></span></label>
+</div>
+
+<h2>What happens in a round</h2>
+<ol>
+<li><strong>The child picks a friend.</strong> Luma the star, Bo the cloud or Pip the seed. The friend is the thing they steer.</li>
+<li><strong>A soft beat plays, and a star appears on every second beat.</strong> The star is the target.</li>
+<li><strong>The child tilts the tablet, and the friend follows the tilt,</strong> the way a marble rolls in a tray. The tablet is held in both hands.</li>
+<li><strong>They hold the friend on the star for a moment</strong> (about a third of a second). There is no button to tap.</li>
+<li><strong>The star blooms, a chime plays, and it joins the picture</strong> that friend is building: a constellation, a rainbow or a wreath.</li>
+<li><strong>If they don't reach a star, nothing happens.</strong> The next star simply appears.</li>
+<li><strong>At the end they see what they made.</strong> A real round lasts one to three minutes.</li>
+</ol>
+
+<h2>What the child never sees</h2>
+<ul>
+<li><strong>No score, count or timer in numbers.</strong> The thin arc around the edge is the only sign of time left.</li>
+<li><strong>No red, no sad face, no "try again", no sound for a miss.</strong> The friend has a happy face after a hit and a calm face the rest of the time.</li>
+<li><strong>No sensor pop-ups or setup.</strong> The therapist does that first, behind a PIN.</li>
+</ul>
+
+<h2>What is being recorded meanwhile</h2>
+<p>While this plays, the real game writes down the tilt of the tablet about 60 times a second, and for each star: whether it was held, how close the child got, how soon they started moving, and how long the movement took. None of that is shown to the child. The <a href="example-dashboard.html">example dashboard</a> shows what the therapist gets, and the <a href="example-analysis.html">example analysis</a> shows how the scores would be checked.</p>
+
+<p><a href="https://alyzaabdullah.github.io/sync/">Play the real game</a> (best on a tablet).</p>
+</main>
+
+<script>
+/* ===========================================================================
+ * SYNC gameplay walkthrough.
+ * The drawing code (character, target, bloom, reward) is copied from the SYNC
+ * app so this looks the same as the game. The movement is scripted.
+ * ======================================================================== */
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2;
+const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`; };
+const CHARACTERS = [
+  { id:'luma', name:'Luma', colour:'#ffd9a3', dark:'#8a6a35', shape:'star',  reward:'constellation', done:'Look what you made' },
+  { id:'bo',   name:'Bo',   colour:'#8fe3d6', dark:'#2f6b63', shape:'cloud', reward:'rainbow',       done:'Look what you made' },
+  { id:'pip',  name:'Pip',  colour:'#b6a6f2', dark:'#4c3f80', shape:'drop',  reward:'sprout',        done:'Look what you grew' },
+];
+const RAINBOW = ['#e8a3a3','#f0c391','#f0e3a6','#a9d8b4','#a3c9e8','#c2b2ec'];
+const TOL = 0.29, TARGET_RADIUS = 0.62, DWELL_MS = 350;   // the app's difficulty 2
+const BEAT_MS = 1000;                                      // 60 beats a minute
+
+/* ---------- drawing, from the app ---------------------------------------- */
+function drawHitMark(g, x, y, r, ch, a, pop){
+  const s = r * (0.55 + 0.45*pop);
+  if (ch.reward === 'rainbow'){
+    const bands = [RAINBOW[0], RAINBOW[2], RAINBOW[3], RAINBOW[5]];
+    g.lineCap = 'butt';
+    for (let i=0;i<bands.length;i++){
+      g.strokeStyle = hexA(bands[i], a); g.lineWidth = s*0.30;
+      g.beginPath(); g.arc(x, y + s*0.55, s*(1.05 - i*0.30), Math.PI, TAU); g.stroke();
+    }
+    g.lineCap = 'round';
+  } else if (ch.reward === 'sprout'){
+    g.strokeStyle = hexA('#8fc9a0', a); g.lineWidth = s*0.17; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x, y + s*0.85); g.lineTo(x, y - s*0.45); g.stroke();
+    g.fillStyle = hexA('#8fc9a0', a);
+    [-1, 1].forEach(side => {
+      g.save(); g.translate(x, y - s*(side>0 ? 0.28 : 0.02)); g.rotate(side * 0.75);
+      g.beginPath(); g.ellipse(side*s*0.44, 0, s*0.44, s*0.20, 0, 0, TAU); g.fill(); g.restore();
+    });
+  } else {
+    g.fillStyle = hexA('#e2d1b2', a); g.beginPath(); g.arc(x, y, s*0.34, 0, TAU); g.fill();
+  }
+}
+function drawReward(g, cx, cy, R, ch, stars, now, opts){
+  opts = opts || {};
+  const a = opts.alpha == null ? 1 : opts.alpha, glow = opts.glow || 0, n = stars.length;
+  if (!n) return;
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  if (!opts.final && ch.reward !== 'constellation'){
+    for (const st of stars){
+      const pop = Math.min(1, (now - st.t)/320);
+      drawHitMark(g, cx + st.x*R, cy + st.y*R, R*0.052, ch, a*(0.85 + glow*0.15), pop);
+    }
+    return;
+  }
+  if (ch.reward === 'constellation'){
+    const ring = stars.map(st => ({ x:st.x, y:st.y, t:st.t, a:Math.atan2(st.y, st.x) })).sort((p,q) => p.a - q.a);
+    let widestGap = 0;
+    if (ring.length > 2){
+      for (let i=0;i<ring.length;i++){ let d = ring[(i+1) % ring.length].a - ring[i].a; if (d < 0) d += TAU; widestGap = Math.max(widestGap, d); }
+    } else widestGap = TAU;
+    const closed = ring.length >= 5 && widestGap < Math.PI*0.55;
+    if (closed){
+      const mean = ring.reduce((s2,p)=>s2+Math.hypot(p.x,p.y),0)/ring.length;
+      const hal = g.createRadialGradient(cx,cy,R*mean*0.55,cx,cy,R*mean*1.35);
+      hal.addColorStop(0,'rgba(255,217,163,0)'); hal.addColorStop(0.55, hexA('#ffd9a3', a*(0.09 + glow*0.12))); hal.addColorStop(1,'rgba(255,217,163,0)');
+      g.fillStyle = hal; g.beginPath(); g.arc(cx,cy,R*mean*1.35,0,TAU); g.fill();
+    }
+    g.strokeStyle = hexA('#ffd9a3', a*((closed ? 0.42 : 0.30) + glow*0.4));
+    g.lineWidth = Math.max(1, R*(closed ? 0.006 : 0.005));
+    g.beginPath();
+    ring.forEach((st,i) => { const x=cx+st.x*R, y=cy+st.y*R; i===0?g.moveTo(x,y):g.lineTo(x,y); });
+    if (closed) g.closePath();
+    g.stroke();
+    for (const s of stars){
+      const age = Math.min(1,(now - s.t)/700);
+      g.fillStyle = hexA('#e2d1b2', a*(0.50 + 0.35*(1-age) + glow*0.3));
+      g.beginPath(); g.arc(cx+s.x*R, cy+s.y*R, R*0.017, 0, TAU); g.fill();
+    }
+  } else if (ch.reward === 'rainbow'){
+    const p = Math.min(1, n/10), a0 = -Math.PI/2, a1 = a0 + TAU*p;
+    for (let i=0;i<RAINBOW.length;i++){
+      g.strokeStyle = hexA(RAINBOW[i], a*(0.82 + glow*0.18)); g.lineWidth = R*0.042;
+      g.beginPath(); g.arc(cx, cy, R*(0.88 - i*0.044), a0, a1); g.stroke();
+    }
+    if (p >= 1){
+      const hal = g.createRadialGradient(cx,cy,R*0.42,cx,cy,R*1.06);
+      hal.addColorStop(0,'rgba(226,238,252,0)'); hal.addColorStop(0.62, hexA('#e4eefc', a*(0.09 + glow*0.12))); hal.addColorStop(1,'rgba(226,238,252,0)');
+      g.fillStyle = hal; g.beginPath(); g.arc(cx,cy,R*1.06,0,TAU); g.fill();
+    }
+    const puff = (x,y,r) => { g.moveTo(x+r,y); g.arc(x,y,r,0,TAU); };
+    const cloudAt = (ang) => {
+      const rr = R*0.98, x = cx+Math.cos(ang)*rr, y = cy+Math.sin(ang)*rr;
+      g.fillStyle = hexA('#e4eefc', a*0.62); g.beginPath();
+      puff(x-R*0.052, y+R*0.010, R*0.040); puff(x, y-R*0.014, R*0.056); puff(x+R*0.052, y+R*0.014, R*0.038); g.fill();
+    };
+    cloudAt(a0); if (p >= 1) cloudAt(a0 + Math.PI);
+  } else {
+    const p = Math.min(1, n/12), a0 = Math.PI/2, a1 = a0 + TAU*p, rr = R*0.70;
+    g.strokeStyle = hexA('#8fc9a0', a*(0.80 + glow*0.20)); g.lineWidth = R*0.020;
+    g.beginPath(); g.arc(cx, cy, rr, a0, a1); g.stroke();
+    const leaves = Math.min(n, 12);
+    for (let i=0;i<leaves;i++){
+      const ang = a0 + TAU*Math.min((i + 0.5)/12, p), x = cx + Math.cos(ang)*rr, y = cy + Math.sin(ang)*rr, side = (i%2===0) ? 1 : -1;
+      g.fillStyle = hexA('#8fc9a0', a*0.85);
+      g.save(); g.translate(x, y); g.rotate(ang + Math.PI/2 + side*0.55);
+      g.beginPath(); g.ellipse(0, side*R*0.062, R*0.030, R*0.070, 0, 0, TAU); g.fill(); g.restore();
+    }
+    const flowers = Math.floor(leaves/4);
+    for (let f=0; f<flowers; f++){
+      const ang = a0 + TAU*Math.min(((f*4)+2.5)/12, p), fx = cx + Math.cos(ang)*rr, fy = cy + Math.sin(ang)*rr;
+      for (let i=0;i<6;i++){
+        g.fillStyle = hexA(ch.colour, a*(0.88 + glow*0.12));
+        g.save(); g.translate(fx, fy); g.rotate(i*(TAU/6));
+        g.beginPath(); g.ellipse(R*0.040, 0, R*0.040, R*0.022, 0, 0, TAU); g.fill(); g.restore();
+      }
+      g.fillStyle = hexA('#f0e3a6', a); g.beginPath(); g.arc(fx, fy, R*0.024, 0, TAU); g.fill();
+    }
+    if (p >= 1){
+      const hal = g.createRadialGradient(cx,cy,R*0.34,cx,cy,R*0.98);
+      hal.addColorStop(0,'rgba(143,201,160,0)'); hal.addColorStop(0.62, hexA('#8fc9a0', a*(0.08 + glow*0.12))); hal.addColorStop(1,'rgba(143,201,160,0)');
+      g.fillStyle = hal; g.beginPath(); g.arc(cx,cy,R*0.98,0,TAU); g.fill();
+    }
+  }
+}
+function drawCharacter(g, x, y, r, ch, opts){
+  opts = opts || {};
+  const happy = opts.happy || 0, bob = opts.bob || 0, s = r * (1 + happy*0.16);
+  g.save(); g.translate(x, y + bob);
+  g.fillStyle = ch.colour; g.lineJoin = 'round'; g.lineCap = 'round';
+  if (ch.shape === 'star'){
+    g.beginPath();
+    for (let i=0;i<10;i++){
+      const a = -Math.PI/2 + i*Math.PI/5, rr = (i%2===0) ? s : s*0.52, px = Math.cos(a)*rr, py = Math.sin(a)*rr;
+      i===0 ? g.moveTo(px,py) : g.lineTo(px,py);
+    }
+    g.closePath(); g.lineWidth = s*0.30; g.strokeStyle = ch.colour; g.stroke(); g.fill();
+  } else if (ch.shape === 'cloud'){
+    g.beginPath();
+    g.moveTo(-s*0.48 + s*0.52, s*0.10);  g.arc(-s*0.48,  s*0.10, s*0.52, 0, TAU);
+    g.moveTo( s*0.02 + s*0.68, -s*0.18); g.arc( s*0.02, -s*0.18, s*0.68, 0, TAU);
+    g.moveTo( s*0.55 + s*0.46, s*0.12);  g.arc( s*0.55,  s*0.12, s*0.46, 0, TAU);
+    g.fill();
+    g.beginPath(); g.moveTo(-s*0.95, s*0.34); g.lineTo(s*0.95, s*0.34);
+    g.lineWidth = s*0.5; g.strokeStyle = ch.colour; g.stroke();
+  } else {
+    g.beginPath(); g.arc(0, s*0.06, s*0.86, 0, TAU); g.fill();
+    g.beginPath(); g.moveTo(-s*0.20, -s*0.72);
+    g.quadraticCurveTo(0, -s*1.42, s*0.24, -s*0.66); g.quadraticCurveTo(0, -s*0.86, -s*0.20, -s*0.72); g.fill();
+  }
+  const fy = ch.shape==='cloud' ? -s*0.16 : (ch.shape==='star' ? s*0.02 : s*0.04), ex = s*0.30, eyeR = s*0.105;
+  g.fillStyle = ch.dark; g.strokeStyle = ch.dark; g.lineWidth = Math.max(1, s*0.085);
+  if (happy > 0.05){
+    [-ex, ex].forEach(dx => { g.beginPath(); g.arc(dx, fy + eyeR*0.5, eyeR*1.15, Math.PI*1.15, Math.PI*1.85); g.stroke(); });
+  } else {
+    [-ex, ex].forEach(dx => { g.beginPath(); g.arc(dx, fy, eyeR, 0, TAU); g.fill(); });
+  }
+  g.beginPath(); g.arc(0, fy + s*0.14, s*(0.20 + happy*0.09), Math.PI*0.18, Math.PI*0.82); g.stroke();
+  g.restore();
+}
+
+/* ---------- the script ----------------------------------------------------
+ * Times are in milliseconds on the walkthrough's own clock, so pause works.
+ * Thirteen stars, one every two beats. The fifth is not reached on purpose,
+ * to show that a miss changes nothing on screen.
+ * ------------------------------------------------------------------------ */
+const T_CHARS = 0, T_READY = 3800, T_PLAY = 7000, FIRST = 7600, GAP = 2 * BEAT_MS;
+const ANGLES = [310, 70, 190, 250, 100, 20, 140, 280, 100, 340, 220, 160, 40];
+const MISS = 4;
+const T_END = FIRST + ANGLES.length * GAP + 400, T_LOOP = T_END + 7000;
+const TRIALS = ANGLES.map((deg, i) => {
+  const a = deg * Math.PI / 180;
+  return { i, at: FIRST + i * GAP, tx: Math.cos(a) * TARGET_RADIUS, ty: Math.sin(a) * TARGET_RADIUS,
+           rt: 300 + (i * 53) % 110, mt: 640 + (i * 97) % 190,
+           ox: Math.cos(i * 2.4) * 0.07, oy: Math.sin(i * 1.7) * 0.07,      // where inside the target they end up
+           over: 1 + (((i * 37) % 9) - 4) * 0.022 };                        // a little over- or undershoot
+});
+const minJerk = u => { u = Math.max(0, Math.min(1, u)); return 10*u**3 - 15*u**4 + 6*u**5; };
+
+let who = CHARACTERS[0], sound = false, playing = true;
+let T = 0, last = null, speed = +(new URLSearchParams(location.search).get('speed')) || 1;
+let st;                                   // state of the round being shown
+function reset(){
+  T = 0;
+  st = { pos:{x:0,y:0}, from:{x:0,y:0}, cur:null, idx:-1, stars:[], blooms:[], streak:0, lastHitAt:-1e9, celebrate:-1e9,
+         beats:0, cap:null, outcome:[] };
+}
+
+/* Where the friend is, for the trial under way. A smooth reach toward the star
+ * (a minimum-jerk curve), a small correction at the end, and a slight wobble. */
+function scripted(tr, u){
+  const miss = tr.i === MISS;
+  const ex = tr.tx + tr.ox, ey = tr.ty + tr.oy;
+  const reach = miss ? 0.46 : tr.over;
+  const s1 = minJerk((u - tr.rt) / (tr.mt * 0.85));
+  const s2 = miss ? 0 : minJerk((u - tr.rt - tr.mt * 0.85) / 220);
+  const k = s1 * reach + s2 * (1 - reach);
+  const wob = u > tr.rt ? 0.006 : 0.003;
+  return { x: st.from.x + (ex - st.from.x) * k + Math.sin(T / 61) * wob,
+           y: st.from.y + (ey - st.from.y) * k + Math.cos(T / 47) * wob };
+}
+
+/* ---------- sound (off unless switched on) -------------------------------- */
+let actx = null;
+function tone(freq, dur, gain, delay){
+  if (!sound || !actx) return;
+  const at = actx.currentTime + (delay || 0), o = actx.createOscillator(), g = actx.createGain();
+  o.type = 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(gain, at + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g); g.connect(actx.destination); o.start(at); o.stop(at + dur + 0.05);
+}
+
+/* ---------- captions ------------------------------------------------------ */
+function caption(stage, text){
+  const key = stage + '|' + text;
+  if (st.cap === key) return;
+  st.cap = key; $('capStage').textContent = stage; $('capText').textContent = text;
+}
+
+/* ---------- one step of the round ---------------------------------------- */
+function step(){
+  // beats: a soft low tone, every second, while the round is on
+  if (T >= T_PLAY && T < T_END){
+    const due = Math.floor((T - (FIRST - 2 * BEAT_MS)) / BEAT_MS);
+    if (due >= st.beats){ st.beats = due + 1; tone(196, 0.28, 0.05); }
+  }
+  // a new star on every second beat
+  const want = T < FIRST ? -1 : Math.min(TRIALS.length - 1, Math.floor((T - FIRST) / GAP));
+  if (want > st.idx && T < T_END){
+    if (st.cur){ st.outcome[st.cur.i] = false; st.streak = 0; }     // not reached: nothing shown, nothing heard
+    st.idx = want;
+    st.cur = { ...TRIALS[want], born:T, dwellStart:null, entered:false };
+    st.from = { ...st.pos };
+  }
+  if (T >= T_END && st.cur){ st.outcome[st.cur.i] = false; st.cur = null; }
+
+  const c = st.cur;
+  if (c){
+    st.pos = scripted(c, T - c.at);
+    const d = Math.hypot(st.pos.x - c.tx, st.pos.y - c.ty);
+    if (d <= TOL){
+      if (c.dwellStart === null){ c.dwellStart = T; c.entered = true; }
+      if (T - c.dwellStart >= DWELL_MS){                              // held: the same rule as the game
+        st.stars.push({ x:c.tx, y:c.ty, t:T }); st.blooms.push({ x:c.tx, y:c.ty, t:T });
+        st.streak++; st.lastHitAt = T; st.outcome[c.i] = true;
+        tone(660, 0.5, 0.06);
+        if (st.streak === 5 || st.streak === 10 || st.streak === 15){
+          st.celebrate = T; [784, 988, 1175].forEach((f,i) => tone(f, 0.7, 0.05, 0.06 + i*0.13));
+        }
+        st.cur = null;
+      }
+    } else c.dwellStart = null;
+  } else if (T >= T_PLAY && T < T_END){
+    st.pos = { x: st.pos.x + Math.sin(T / 61) * 0.0004, y: st.pos.y + Math.cos(T / 47) * 0.0004 };
+  }
+
+  // what to say about this moment
+  if (T < T_READY) caption('Before the round', `The child picks a friend to play with. Here it is ${who.name}.`);
+  else if (T < T_PLAY) caption('Before the round', 'One short instruction, then a tap to begin. The therapist has already set everything up.');
+  else if (T >= T_END) caption('End of the round', `The child sees what they made. No score, no count, no "you got 12 out of 13".`);
+  else if (st.idx < 0) caption('The round begins', 'A soft, steady beat starts.');
+  else if (T - st.celebrate < 3400) caption('Five in a row', `Whatever ${who.name} is building glows for a moment, with three soft notes. Still no numbers.`);
+  else if (st.idx <= 1) caption('Tilt', `A star appears on every second beat. The child tilts the tablet toward it, and ${who.name} follows the tilt.`);
+  else if (st.idx <= 3) caption('Hold', `Staying on the star for a moment, about a third of a second, is what counts. It blooms, a chime plays, and it joins the picture.`);
+  else if (st.idx <= MISS + 1) caption('A miss', `This time the child does not reach the star. Nothing happens: no sound, no red, no "try again". The next star simply appears.`);
+  else caption('Building', `Every star the child reaches is added to what ${who.name} is making. The thin arc around the edge shows the time left.`);
+}
+
+/* ---------- drawing the tablet screen ------------------------------------ */
+const cv = $('stage'), g = cv.getContext('2d');
+const BG = []; { let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i=0;i<70;i++) BG.push({ x:rnd(), y:rnd(), r:rnd()*1.5+0.4, a:rnd()*0.28+0.05 }); }
+function sky(W, H){
+  g.fillStyle = '#0c1120'; g.fillRect(0,0,W,H);
+  g.fillStyle = '#cfd8f0';
+  for (const b of BG){ g.globalAlpha = b.a; g.beginPath(); g.arc(b.x*W, b.y*H, b.r*(W/1400)*2.2, 0, TAU); g.fill(); }
+  g.globalAlpha = 1;
+}
+function text(str, x, y, px, colour, font){
+  g.font = `${font === 'ui' ? '500' : '400'} ${px}px ${font === 'ui' ? 'Poppins, sans-serif' : '"Architects Daughter", cursive'}`;
+  g.fillStyle = colour; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(str, x, y);
+}
+function rrect(x, y, w, h, r){            // rounded rectangle that also works on older tablets
+  g.beginPath(); g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+function pill(label, x, y, w, h){
+  g.fillStyle = '#ffd9a3'; rrect(x - w/2, y - h/2, w, h, h/2); g.fill();
+  text(label, x, y + 1, h*0.42, '#3b2706', 'ui');
+}
+function draw(){
+  const W = cv.width, H = cv.height, cx = W/2, cy = H/2, R = Math.min(W,H)/2 - Math.min(W,H)*0.09;
+  sky(W, H);
+
+  if (T < T_READY){                                          // "Who's coming with you?"
+    text("Who's coming with you?", cx, H*0.24, H*0.085, '#eef1f8');
+    const pickAt = 1900, picked = T > pickAt;
+    CHARACTERS.forEach((ch, i) => {
+      const x = cx + (i - 1) * W*0.22, y = H*0.50, mine = ch === who;
+      if (mine && picked){
+        g.strokeStyle = hexA('#ffd9a3', 0.8); g.lineWidth = H*0.006;
+        rrect(x - W*0.085, y - H*0.15, W*0.17, H*0.33, H*0.03); g.stroke();
+      }
+      drawCharacter(g, x, y - H*0.02, H*0.06, ch, { happy: mine && picked ? 1 : 0, bob: Math.sin(T/900 + i) * H*0.004 });
+      text(ch.name, x, y + H*0.12, H*0.045, '#a9b2cb');
+    });
+    pill("Let's go", cx, H*0.82, W*0.2, H*0.085);
+    return;
+  }
+  if (T < T_PLAY){                                           // "Ready when you are"
+    text('Ready when you are', cx, H*0.30, H*0.085, '#eef1f8');
+    text('Tilt the tablet to move the light.', cx, H*0.46, H*0.042, '#a9b2cb', 'ui');
+    text('Hold it on the star for a moment.', cx, H*0.525, H*0.042, '#a9b2cb', 'ui');
+    pill('Tap to begin', cx, H*0.72, W*0.24, H*0.085);
+    return;
+  }
+  if (T >= T_END){                                           // the summary: just the thing they made
+    const k = Math.min(1, (T - T_END) / 600);
+    g.globalAlpha = k;
+    text(st.stars.length ? who.done : 'Nice work', cx, H*0.11, H*0.08, '#eef1f8');
+    const R2 = H*0.36, cy2 = H*0.56;
+    drawReward(g, cx, cy2, R2, who, st.stars, T, { alpha:1, final:true });
+    drawCharacter(g, cx, cy2, H*0.05, who, { happy:1 });
+    g.globalAlpha = 1;
+    return;
+  }
+
+  // play
+  g.strokeStyle = 'rgba(53,66,106,.5)'; g.lineWidth = Math.max(1, R*0.004);
+  g.beginPath(); g.arc(cx,cy,R,0,TAU); g.stroke();
+  drawReward(g, cx, cy, R, who, st.stars, T, { alpha:0.85 });
+
+  const c = st.cur;
+  if (c){
+    const tx = cx + c.tx*R, ty = cy + c.ty*R, rad = TOL*R;
+    const ease = 1 - Math.pow(1 - Math.min(1,(T - c.born)/260), 3);
+    const gr = g.createRadialGradient(tx,ty,0,tx,ty,rad);
+    gr.addColorStop(0,`rgba(182,166,242,${0.26*ease})`); gr.addColorStop(1,'rgba(182,166,242,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(tx,ty,rad,0,TAU); g.fill();
+    g.strokeStyle = `rgba(182,166,242,${0.42*ease})`; g.lineWidth = Math.max(1.2, R*0.005);
+    g.beginPath(); g.arc(tx,ty,rad,0,TAU); g.stroke();
+    const sr = R*0.042*ease*(1 + Math.sin(T/620)*0.07);
+    g.fillStyle = `rgba(255,231,196,${0.95*ease})`;
+    g.beginPath(); g.moveTo(tx, ty-sr);
+    g.quadraticCurveTo(tx, ty, tx+sr, ty); g.quadraticCurveTo(tx, ty, tx, ty+sr);
+    g.quadraticCurveTo(tx, ty, tx-sr, ty); g.quadraticCurveTo(tx, ty, tx, ty-sr); g.fill();
+  }
+  st.blooms = st.blooms.filter(b => T - b.t < 900);
+  for (const b of st.blooms){
+    const p = (T - b.t)/900;
+    g.strokeStyle = `rgba(143,227,214,${0.5*(1-p)})`; g.lineWidth = Math.max(1.5, R*0.008*(1-p));
+    g.beginPath(); g.arc(cx+b.x*R, cy+b.y*R, R*(0.03 + p*0.13), 0, TAU); g.stroke();
+  }
+  const px = cx + st.pos.x*R, py = cy + st.pos.y*R;
+  const halo = g.createRadialGradient(px,py,0,px,py,R*0.13);
+  halo.addColorStop(0, hexA(who.colour, .22)); halo.addColorStop(1, hexA(who.colour, 0));
+  g.fillStyle = halo; g.beginPath(); g.arc(px,py,R*0.13,0,TAU); g.fill();
+  const since = T - st.lastHitAt, happy = since < 800 ? 1 - since/800 : 0;
+  drawCharacter(g, px, py, R*0.055, who, { happy, bob: Math.sin(T/900) * R*0.008 - happy*R*0.05 });
+  if (T - st.celebrate < 1600) drawReward(g, cx, cy, R, who, st.stars, T, { alpha:1, glow:Math.sin((T - st.celebrate)/1600*Math.PI) });
+  const left = Math.max(0, T_END - T) / (T_END - T_PLAY);
+  g.strokeStyle = 'rgba(147,160,192,.30)'; g.lineWidth = Math.max(2, R*0.010);
+  g.beginPath(); g.arc(cx, cy, R*1.055, -Math.PI/2, -Math.PI/2 + TAU*left); g.stroke();
+}
+
+/* The little tablet under the screen: tipped the way the child would be tipping
+ * it. Tip the right edge down and the friend moves right, like a marble. */
+function tiltIcon(){
+  const on = T >= T_PLAY && T < T_END, x = on ? st.pos.x : 0, y = on ? st.pos.y : 0;
+  $('tilt').style.transform = `rotateY(${(x*34).toFixed(1)}deg) rotateX(${(-y*34).toFixed(1)}deg)`;
+  $('tiltdot').style.left = (50 + x*42).toFixed(1) + '%'; $('tiltdot').style.top = (50 + y*42).toFixed(1) + '%';
+  $('tiltdot').style.background = who.colour;
+}
+
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = last == null ? 0 : Math.min(now - last, 60); last = now;
+  if (playing){
+    // advance in small steps so the hold is timed the same at any frame rate
+    let left = dt * speed;
+    while (left > 0){ const h = Math.min(left, 8); T += h; left -= h; if (T >= T_LOOP){ reset(); break; } step(); }
+  }
+  draw(); tiltIcon();
+}
+
+/* ---------- controls ------------------------------------------------------ */
+function setPlaying(v){ playing = v; $('play').textContent = v ? 'Pause' : 'Play'; }
+$('play').onclick = () => setPlaying(!playing);
+$('restart').onclick = () => { reset(); step(); setPlaying(true); };
+function segment(id, fn){
+  document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    fn(b.dataset.v);
+  });
+}
+segment('who', v => { who = CHARACTERS.find(c => c.id === v); reset(); step(); setPlaying(true); });
+segment('snd', v => {
+  sound = v === '1';
+  if (sound && !actx){ try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+  if (sound && actx && actx.state === 'suspended') actx.resume();
+});
+
+reset(); step();
+// People who have asked their device for less motion get a still first frame and a Play button.
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) setPlaying(false);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => draw());
+requestAnimationFrame(frame);
+</script>
+</body></html>
