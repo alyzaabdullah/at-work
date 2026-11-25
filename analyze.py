@@ -1,9 +1,9 @@
 """Analysis pipeline for SYNC session data (run here on SIMULATED data).
 
 1. Smoothness per trial: log dimensionless jerk (LDLJ) from the raw tilt trace.
-2. Per-person summaries for each session and hand.
+2. Per-person summaries for each session and difficulty level.
 3. Test-retest reliability (ICC(2,1), absolute agreement) between sessions 1 and 2.
-4. Known-groups check: dominant vs non-dominant hand (paired t-test, Cohen's dz).
+4. Expected-difference check: easy vs hard difficulty (paired t-test, Cohen's dz).
 """
 import sys, json
 import numpy as np
@@ -33,15 +33,15 @@ def ldlj(g, rt_ms, mt_ms):
     dlj = (T**5 / A**2) * np.sum(jx**2 + jy**2) * dt
     return -np.log(dlj)
 
-keyed = {k: g for k, g in raw.groupby(["participant", "session", "hand", "trial"])}
+keyed = {k: g for k, g in raw.groupby(["participant", "session", "difficulty", "trial"])}
 vals = []
 for r in trials.itertuples():
-    g = keyed.get((r.participant, r.session, r.hand, r.trial))
+    g = keyed.get((r.participant, r.session, r.difficulty, r.trial))
     vals.append(np.nan if g is None or not r.completed else ldlj(g, r.rt_ms, r.mt_ms))
 trials["ldlj"] = vals
 
-summ = (trials.groupby(["participant", "session", "hand"])
-        .agg(day=("day", "first"), hit_rate=("hit", "mean"), mean_error=("endpoint_error", "mean"),
+summ = (trials.groupby(["participant", "session", "difficulty"])
+        .agg(day=("day", "first"), target_radius=("target_radius", "first"), beat_ms=("beat_ms", "first"), hit_rate=("hit", "mean"), mean_error=("endpoint_error", "mean"),
              mean_rt_ms=("rt_ms", "mean"), mean_mt_ms=("mt_ms", "mean"),
              beat_offset_sd_ms=("beat_offset_ms", "std"), smoothness_ldlj=("ldlj", "mean"))
         .reset_index())
@@ -60,24 +60,24 @@ def icc21(m):
 metrics = {"smoothness_ldlj": "Smoothness (LDLJ)", "mean_error": "Endpoint error",
            "hit_rate": "Hit rate", "mean_rt_ms": "Reaction time",
            "mean_mt_ms": "Movement time", "beat_offset_sd_ms": "Beat timing variability"}
-dom = summ[(summ.hand == "dominant") & (summ.session.isin([1, 2]))]
+easy_rows = summ[(summ.difficulty == "easy") & (summ.session.isin([1, 2]))]
 rel = []
 for col, label in metrics.items():
-    w = dom.pivot(index="participant", columns="session", values=col)
+    w = easy_rows.pivot(index="participant", columns="session", values=col)
     rel.append(dict(metric=label, icc=round(float(icc21(w.values)), 2)))
 
-s1 = summ[summ.session == 1].pivot(index="participant", columns="hand", values="smoothness_ldlj")
-d = s1["dominant"] - s1["non-dominant"]
-t, p = stats.ttest_rel(s1["dominant"], s1["non-dominant"])
-known = dict(mean_dom=round(float(s1["dominant"].mean()), 2),
-             mean_nondom=round(float(s1["non-dominant"].mean()), 2),
+s1 = summ[summ.session == 1].pivot(index="participant", columns="difficulty", values="smoothness_ldlj")
+d = s1["easy"] - s1["hard"]
+t, p = stats.ttest_rel(s1["easy"], s1["hard"])
+known = dict(mean_easy=round(float(s1["easy"].mean()), 2),
+             mean_hard=round(float(s1["hard"].mean()), 2),
              t=round(float(t), 2), p=float(p), dz=round(float(d.mean() / d.std(ddof=1)), 2),
              n=int(len(d)), all_higher=int((d > 0).sum()))
 
-w = dom.pivot(index="participant", columns="session", values="smoothness_ldlj")
+w = easy_rows.pivot(index="participant", columns="session", values="smoothness_ldlj")
 pairs = {
     "retest": [dict(id=i, s1=round(float(r[1]), 3), s2=round(float(r[2]), 3)) for i, r in w.iterrows()],
-    "hands": [dict(id=i, dom=round(float(r["dominant"]), 3), nondom=round(float(r["non-dominant"]), 3))
+    "levels": [dict(id=i, easy=round(float(r["easy"]), 3), hard=round(float(r["hard"]), 3))
               for i, r in s1.iterrows()],
 }
 # ---- dashboard data: per session cards, progression, and a light trajectory sample
@@ -88,13 +88,14 @@ def longest_streak(h):
         best = max(best, cur)
     return best
 dash = {}
-for (pid, ses, hand), g in trials.groupby(["participant", "session", "hand"]):
+for (pid, ses, level), g in trials.groupby(["participant", "session", "difficulty"]):
     g = g.sort_values("trial")
-    rg = raw[(raw.participant == pid) & (raw.session == ses) & (raw.hand == hand)]
+    rg = raw[(raw.participant == pid) & (raw.session == ses) & (raw.difficulty == level)]
     traj = [[[round(a / 30, 3), round(b_ / 30, 3)] for a, b_ in zip(t.tilt_x_deg.values[::4], t.tilt_y_deg.values[::4])]
             for _, t in rg.groupby("trial")]
-    dash.setdefault(pid, {}).setdefault(hand, []).append(dict(
+    dash.setdefault(pid, {}).setdefault(level, []).append(dict(
         session=int(ses), day=int(g.day.iloc[0]), trials=int(len(g)),
+        target_r=float(g.target_radius.iloc[0]), beat_ms=int(g.beat_ms.iloc[0]),
         completed=round(float(g.completed.mean()) * 100), streak=longest_streak(g.hit.values),
         hit_rate=round(float(g.hit.mean()) * 100, 1),
         mean_error=round(float(g.endpoint_error.mean()), 3), mean_rt=round(float(g.rt_ms.mean())),
