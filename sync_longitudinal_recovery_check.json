@@ -1,0 +1,46 @@
+{
+ "datasets": 9,
+ "rows": [
+  {
+   "name": "Movement time: practice, hard level, age, group",
+   "covered": 33,
+   "n": 36
+  },
+  {
+   "name": "Wobble: age, group, hard level (full model)",
+   "covered": 26,
+   "n": 27
+  },
+  {
+   "name": "Spread of children's own wobble",
+   "covered": 9,
+   "n": 9
+  },
+  {
+   "name": "Slower reaction after a miss",
+   "covered": 8,
+   "n": 9
+  },
+  {
+   "name": "Session-to-session carry-over",
+   "covered": 9,
+   "n": 9
+  },
+  {
+   "name": "Re-entries: hard level, practice, age, group",
+   "covered": 35,
+   "n": 36
+  },
+  {
+   "name": "Re-entries: share of clean entries",
+   "covered": 9,
+   "n": 9
+  }
+ ],
+ "covered": 129,
+ "total": 135,
+ "simple_scale": {
+  "covered": 4,
+  "n": 18
+ }
+}

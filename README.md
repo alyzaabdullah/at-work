@@ -9,3 +9,15 @@ To add a photo, put `photo.jpg` in this folder and replace the `<div class="mono
 ```html
 <img class="mono" src="photo.jpg" alt="Alyza Abdullah" style="object-fit:cover">
 ```
+
+## SYNC longitudinal analysis example
+
+`example-longitudinal.html` works through what many sessions per child can show, on a larger simulated dataset where every effect has a known built-in value. To rebuild it:
+
+```
+python generate_longitudinal.py .            # the simulated data (add a seed for a different dataset)
+python analyze_longitudinal.py . .           # the analysis; writes longitudinal_results.json
+python build_longitudinal_page.py sync_longitudinal_results.json sync_longitudinal_recovery_check.json example-longitudinal.html
+```
+
+`recovery_check.py` counts how often the analysis recovers the built-in values across several simulated datasets. All data are simulated; no real participants are involved.
