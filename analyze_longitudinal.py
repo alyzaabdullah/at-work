@@ -121,7 +121,8 @@ def fit_nested(y, X, pid, sid, W=None):
     nll = lambda th: -core(th)[0]
     v = np.var(y)
     th0 = np.concatenate([[np.log(v * 0.3), np.log(v * 0.1), np.log(v * 0.6)], np.zeros(W.shape[1] - 1)])
-    res = optimize.minimize(nll, th0, method="L-BFGS-B")
+    # central-difference gradients: one-sided ones stop short of the optimum on a likelihood this flat
+    res = optimize.minimize(nll, th0, method="L-BFGS-B", jac="3-point", options=dict(ftol=1e-15, gtol=1e-8, maxiter=5000))
     ll, beta, xsx = core(res.x)
     se_b = np.sqrt(np.diag(np.linalg.inv(xsx)))
     se_t = np.sqrt(np.diag(np.linalg.inv(hessian(nll, res.x))))
@@ -159,7 +160,7 @@ def fit_ri(obs_ll, start, pid):
         par, tau = th[:-1], np.exp(th[-1])
         g = lambda u: np.bincount(pid, obs_ll(par, u[pid]), minlength=nP) - 0.5 * (u / tau) ** 2 - np.log(tau) - 0.5 * np.log(2 * np.pi)
         return -integrate_out(g, state, "u").sum()
-    res = optimize.minimize(nll, np.append(start, np.log(0.4)), method="BFGS")
+    res = optimize.minimize(nll, np.append(start, np.log(0.4)), method="BFGS", jac="3-point", options=dict(gtol=1e-4))
     se = np.sqrt(np.diag(np.linalg.inv(hessian(nll, res.x))))
     return dict(par=res.x, se=se, ll=-res.fun, k=len(res.x))
 
@@ -188,7 +189,7 @@ def fit_location_scale(y, X, pid, sid, W, beta0, theta0):
             return -0.5 * (n_i * np.log(2 * np.pi) + logdet + quad) - 0.5 * (c / sg) ** 2 - np.log(sg) - 0.5 * np.log(2 * np.pi)
         return -integrate_out(g, state, "c").sum()
     th0 = np.concatenate([beta0, theta0, [np.log(0.3)]])
-    res = optimize.minimize(nll, th0, method="L-BFGS-B")
+    res = optimize.minimize(nll, th0, method="L-BFGS-B", jac="3-point", options=dict(ftol=1e-13, gtol=1e-6, maxiter=5000))
     se = np.sqrt(np.diag(np.linalg.inv(hessian(nll, res.x, h=2e-4))))
     return dict(par=res.x, se=se, ll=-res.fun, k=len(res.x), kb=kb, kw=kw)
 

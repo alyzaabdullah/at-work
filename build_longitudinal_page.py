@@ -1,6 +1,6 @@
 """Build example-longitudinal.html from the results of analyze_longitudinal.py.
 
-Usage: python build_longitudinal_page.py RESULTS_JSON RECOVERY_JSON OUT_HTML
+Usage: python build_longitudinal_page.py RESULTS_JSON RECOVERY_JSON OUT_HTML [R_CHECK_JSON]
 """
 import sys, json, math, html
 import numpy as np
@@ -8,6 +8,7 @@ import numpy as np
 R = json.load(open(sys.argv[1]))
 REC = json.load(open(sys.argv[2]))
 OUT = sys.argv[3]
+RC = json.load(open(sys.argv[4])) if len(sys.argv) > 4 else None
 C1, C2, NEUTRAL = "#7b68d0", "#c2671b", "#aab3c5"      # two validated series colours and a neutral
 
 # ------------------------------------------------------------------ helpers
@@ -216,6 +217,41 @@ narrow = np.mean([(f["hi"] - f["lo"]) / (n["hi"] - n["lo"]) for f, n in zip(E["s
 missed = [r["name"].split(" (")[0].lower() for r in E["scale_no_random"] if not r["covered"]]
 missed_txt = ("and missed the built-in value for " + " and ".join(missed)) if missed else "though here they still happened to contain the built-in values"
 
+# ------------------------------------------------- cross-check against R
+r_section = ""
+if RC:
+    def pair(label, mine, theirs, pkg, d=4):
+        return f"<tr><td>{label}</td><td class='num'>{fnum(mine, d)}</td><td class='num'>{fnum(theirs, d)}</td><td>{pkg}</td></tr>"
+    rows = []
+    rows.append(pair("Share of reaction-time variation between children", B[1]["child"], RC["B"]["Reaction time"]["child"], "lme4"))
+    for r, k, nm in zip(C["fixed"], ["lns", "hard", "age_c", "grp"], ["practice", "hard level", "age", "group B"]):
+        rows.append(pair(f"Movement time: {nm}", r["est"], RC["C"]["fixed"][k]["est"], "lme4"))
+    for o, k, nm in zip(D["odds"], ["hard", "lns", "age_c", "grp"], ["hard level", "practice", "age", "group B"]):
+        rows.append(pair(f"Hit, odds ratio: {nm}", o["est"], RC["D"]["odds"][k]["est"], "lme4"))
+    for r, k, nm in zip(E["scale_no_random"], ["age_c", "grp", "hard"], ["age", "group B", "hard level"]):
+        rows.append(pair(f"Wobble, simpler model: {nm}", r["est"], RC["E_glmmTMB"][k]["est"], f"glmmTMB (nlme: {fnum(RC['E_nlme'][k], 4)})"))
+    rows.append(pair("Slower reaction after a miss", G["post_miss"]["est"], RC["G_post_miss"]["est"], "lme4"))
+    for r, k, nm in zip(H["coefs"], ["hard", "lns", "age_c", "grp"], ["hard level", "practice", "age", "group B"]):
+        rows.append(pair(f"Re-entries: {nm}", r["est"], RC["H"]["coefs"][k]["est"], "glmmTMB"))
+    rows.append(pair("Re-entries: share of clean entries", H["clean"]["est"], RC["H"]["clean"]["est"], "glmmTMB"))
+    worst = max(abs(a - b) for a, b in
+                [(r["est"], RC["C"]["fixed"][k]["est"]) for r, k in zip(C["fixed"], ["lns", "hard", "age_c", "grp"])] +
+                [(o["est"], RC["D"]["odds"][k]["est"]) for o, k in zip(D["odds"], ["hard", "lns", "age_c", "grp"])] +
+                [(r["est"], RC["E_glmmTMB"][k]["est"]) for r, k in zip(E["scale_no_random"], ["age_c", "grp", "hard"])] +
+                [(G["post_miss"]["est"], RC["G_post_miss"]["est"])] +
+                [(r["est"], RC["H"]["coefs"][k]["est"]) for r, k in zip(H["coefs"], ["hard", "lns", "age_c", "grp"])] +
+                [(H["clean"]["est"], RC["H"]["clean"]["est"]), (B[1]["child"], RC["B"]["Reaction time"]["child"])])
+    sess = RC.get("G_session")
+    sess_txt = (f" The session-to-session carry-over is one place where the two differ by design: nlme has to estimate the noise in each session's average, "
+                f"where this pipeline takes it from the trials inside the session. nlme gave {sess['phi']:.2f} against {G['session_phi']:.2f} here (built in: {G['session_true']:.2f}).") if sess else ""
+    r_section = f"""
+<h2>Cross-check in R</h2>
+<p>The models on this page were fitted with code written for this project. To check that code, the same models were refitted with the standard R packages used in the Change Lab tutorials: lme4, nlme and glmmTMB ({RC['R']}).</p>
+<div class="tblwrap"><table><thead><tr><th>Estimate</th><th>This pipeline</th><th>R</th><th>R package</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
+<p>Every estimate in the table agrees to within {worst:.4f}.{sess_txt}</p>
+<p class="small">The check caught one error. An earlier version of this pipeline stopped its search slightly early on one model and put the share of reaction-time variation between children at 8% where R gave 7%. The search was fixed and the two now agree. The full wobble model (with each child's own wobble) and the tremor analysis have no R counterpart here, so they rest on the built-in values alone.</p>
+"""
+
 HTML = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SYNC example longitudinal analysis</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Poppins:wght@400;500;600&display=swap">
@@ -400,6 +436,7 @@ details{{margin:8px 0 0;font-size:14px;color:var(--ink-2)}}summary{{cursor:point
 <div class="tblwrap"><table><thead><tr><th>Quantity</th><th>Built-in value inside the 95% range</th></tr></thead><tbody>{recrows}</tbody></table></div>
 <p>Overall the built-in value fell inside the range in <strong>{REC['covered']} of {REC['total']}</strong> checks ({pct(REC['covered'] / REC['total'])}). {REC['datasets']} datasets is enough to catch a method that is badly wrong, not enough to certify one as exactly right.</p>
 
+{r_section}
 <h2>Limitations</h2>
 <ul>
 <li><strong>The data are simulated.</strong> These results show the pipeline works when the data behave as assumed. Real data will not behave as neatly.</li>
@@ -415,7 +452,7 @@ details{{margin:8px 0 0;font-size:14px;color:var(--ink-2)}}summary{{cursor:point
 <li><a href="sync_longitudinal_raw_tilt_sample.csv">Raw tilt traces, session 1, easy level (CSV, 3.7 MB)</a>. The full tilt stream is rebuilt by running the simulation.</li>
 <li><a href="sync_longitudinal_truth.csv">Each child's built-in values (CSV)</a> and <a href="sync_longitudinal_true_values.json">the built-in effects (JSON)</a></li>
 <li><a href="sync_longitudinal_person_features.csv">One row of features per child (CSV)</a></li>
-<li>Code: <a href="generate_longitudinal.py">simulation</a>, <a href="analyze_longitudinal.py">analysis</a>, and <a href="build_longitudinal_page.py">this page</a></li>
+<li>Code: <a href="generate_longitudinal.py">simulation</a>, <a href="analyze_longitudinal.py">analysis</a>, <a href="crosscheck_longitudinal.R">cross-check in R</a>, and <a href="build_longitudinal_page.py">this page</a></li>
 </ul>
 <p class="small">Methods follow the intensive longitudinal analysis tutorials of the <a href="https://thechangelab.stanford.edu/tutorials/intensive-longitudinal-analysis/">Stanford Change Lab</a>. References: Ram N, Gerstorf D. Time-structured and net intraindividual variability. <em>Psychology and Aging</em>, 2009. Bolger N, Laurenceau J-P. <em>Intensive Longitudinal Methods</em>. Guilford, 2013. Hedeker D, Mermelstein RJ, Demirtas H. An application of a mixed-effects location scale model for analysis of ecological momentary assessment data. <em>Biometrics</em>, 2008. Lambert D. Zero-inflated Poisson regression. <em>Technometrics</em>, 1992. Marriott FHC, Pope JA. Bias in the estimation of autocorrelations. <em>Biometrika</em>, 1954. Molenaar PCM. A manifesto on psychology as idiographic science. <em>Measurement</em>, 2004.</p>
 </main></body></html>

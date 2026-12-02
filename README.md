@@ -17,7 +17,8 @@ To add a photo, put `photo.jpg` in this folder and replace the `<div class="mono
 ```
 python generate_longitudinal.py .            # the simulated data (add a seed for a different dataset)
 python analyze_longitudinal.py . .           # the analysis; writes longitudinal_results.json
-python build_longitudinal_page.py sync_longitudinal_results.json sync_longitudinal_recovery_check.json example-longitudinal.html
+Rscript crosscheck_longitudinal.R . sync_longitudinal_r_check.json   # the same models in lme4, nlme and glmmTMB
+python build_longitudinal_page.py sync_longitudinal_results.json sync_longitudinal_recovery_check.json example-longitudinal.html sync_longitudinal_r_check.json
 ```
 
 `recovery_check.py` counts how often the analysis recovers the built-in values across several simulated datasets. All data are simulated; no real participants are involved.
